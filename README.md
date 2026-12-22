@@ -62,3 +62,24 @@ findDistinctByAvailableTrueAndPagesGreaterThanEqualAndPriceLessThan...OrderByPub
 4. `deleteBy...` dérivé charge les entités une à une, alors que `@Modifying @Query("delete ...")` fait un seul `DELETE`.
 5. Une faute dans le nom d'une propriété fait échouer le **démarrage** de l'application (pratique : l'erreur est détectée tôt).
 6. Activez `spring.jpa.show-sql=true` pour voir le SQL réellement généré.
+
+---
+
+## Suite : RabbitMQ (producer / consumer)
+
+Le dossier [`rabbitmq-demo/`](rabbitmq-demo/) montre la communication **asynchrone
+par messages** entre deux applications Spring Boot **totalement découplées** :
+
+- **RabbitMQ en Docker** (`rabbitmq-demo/docker-compose.yml`) — rien à installer localement.
+- **Producer** (`producer-app/`) : reçoit `POST /api/orders` et publie un événement JSON.
+- **Consumer** (`consumer-app/`) : reçoit les événements via `@RabbitListener` et les traite.
+- **Dépendance commune aux deux applications : `spring-boot-starter-amqp`** (Spring AMQP).
+
+```bash
+cd rabbitmq-demo && docker compose up --build
+# puis : curl -X POST http://localhost:8081/api/orders -H "Content-Type: application/json" \
+#   -d '{"customerName":"Sara","product":"Livre Spring Data","quantity":2,"price":19.99}'
+```
+
+👉 Explication complète du concept (exchange, queue, binding, routing key, ACK…)
+et mode d'emploi dans [`rabbitmq-demo/README.md`](rabbitmq-demo/README.md).

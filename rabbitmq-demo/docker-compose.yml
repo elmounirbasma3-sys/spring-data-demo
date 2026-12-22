@@ -1,0 +1,75 @@
+# ============================================================
+#  RabbitMQ + Producer + Consumer — tout en Docker
+# ------------------------------------------------------------
+#  Lancer TOUT        :  docker compose up --build
+#  Lancer RabbitMQ seul puis les apps en local (mvn) :
+#                       docker compose up rabbitmq -d
+#  Arrêter tout       :  docker compose down
+#  Arrêter + effacer les messages stockes :
+#                       docker compose down -v
+# ============================================================
+
+services:
+
+  # ---------- 1) RabbitMQ : le "broker" (courtier de messages) ----------
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    # "management-alpine" = RabbitMQ + interface web d'administration.
+    container_name: rabbitmq
+    environment:
+      # Identifiants utilises par les 2 applications Spring (voir
+      # application.properties de producer-app et consumer-app).
+      # ⚠️ demo uniquement : en production on mettrait de vrais secrets.
+      RABBITMQ_DEFAULT_USER: rabbitmq
+      RABBITMQ_DEFAULT_PASS: rabbitmq
+    ports:
+      - "5672:5672"    # port AMQP : les apps Spring publient / consomment ici
+      - "15672:15672"  # port de l'interface web : http://localhost:15672
+    volumes:
+      # Les messages survivent au redémarrage du conteneur
+      # (les queues sont declarees "durable" cote Spring).
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      # docker-compose attend que RabbitMQ soit pret avant de
+      # demarrer les applications (voir depends_on ci-dessous).
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 15s
+
+  # ---------- 2) Producer : l'application qui EMET les evenements ----------
+  producer:
+    build: ./producer-app
+    container_name: producer-app
+    environment:
+      # Dans Docker, "localhost" serait le conteneur lui-meme :
+      # on utilise donc le NOM du service comme adresse reseau.
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: rabbitmq
+      RABBITMQ_PASSWORD: rabbitmq
+      SERVER_PORT: "8081"
+    ports:
+      - "8081:8081"    # http://localhost:8081/api/orders
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  # ---------- 3) Consumer : l'application qui RECOIT les evenements ----------
+  consumer:
+    build: ./consumer-app
+    container_name: consumer-app
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: rabbitmq
+      RABBITMQ_PASSWORD: rabbitmq
+    # Pas de port expose : le consumer n'a pas de serveur web,
+    # il ecoute passivement la queue RabbitMQ.
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  rabbitmq_data:

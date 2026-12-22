@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Meme version Spring Boot que spring-data-demo : 3.3.5 / Java 17 -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.3.5</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.example</groupId>
+    <artifactId>producer-app</artifactId>
+    <version>1.0.0</version>
+    <name>producer-app</name>
+    <description>Producteur d'evenements RabbitMQ (emet les messages)</description>
+
+    <properties>
+        <java.version>17</java.version>
+    </properties>
+
+    <dependencies>
+
+        <!-- ⭐ LA dependance cle de cette demo : Spring AMQP pour RabbitMQ.
+             Elle apporte :
+               - spring-amqp  : l'abstraction Spring (RabbitTemplate...)
+               - spring-rabbit: le client RabbitMQ (com.rabbitmq) integre
+             Cote producteur elle sert a convertAndSend(...),
+             cote consommateur a @RabbitListener.
+             Les DEUX applications doivent l'avoir, sinon impossible
+             de parler le protocole AMQP commun. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+
+        <!-- Declaration de l'infrastructure RabbitMQ (Exchange, Queue,
+             Binding) via des beans : aucun code "bas niveau" supplementaire.
+             Spring Boot auto-configure ConnectionFactory, RabbitTemplate
+             et RabbitAdmin des qu'il voit spring-boot-starter-amqp. -->
+
+        <!-- Web uniquement cote producteur : pour declencher l'envoi
+             d'un evenement via POST /api/orders (curl, Postman...).
+             Le consumer n'en a pas besoin. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
